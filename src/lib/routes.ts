@@ -8,6 +8,7 @@ export const pageSlugs = {
   estimate: { fr: "estimer", en: "valuation" },
   relocation: { fr: "relocation", en: "relocation" },
   inscription: { fr: "inscription", en: "registration" },
+  inscriptionOffer: { fr: "inscription-offerte", en: "registration-offer" },
   properties: { fr: "biens", en: "properties" },
   about: { fr: "a-propos", en: "about" },
   contact: { fr: "contact", en: "contact" },

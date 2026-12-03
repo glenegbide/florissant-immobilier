@@ -12,6 +12,7 @@ const enSlugs: Array<[en: string, fr: string]> = [
   ["legal", "mentions-legales"],
   ["privacy", "confidentialite"],
   ["registration", "inscription"],
+  ["registration-offer", "inscription-offerte"],
 ];
 
 const nextConfig: NextConfig = {

@@ -261,11 +261,13 @@ export function DossierForm({
   mode = "dossier",
 }: {
   locale: string;
-  /** "inscription": fixed CHF 360 formula, 3× income check, documents, signature. */
-  mode?: "dossier" | "inscription";
+  /** "inscription": fixed CHF 360 formula, 3× income check, documents, signature.
+   *  "offer": same as inscription, without the CHF 360 fee. */
+  mode?: "dossier" | "inscription" | "offer";
 }) {
   const d = getDossierDict(locale);
-  const ins = mode === "inscription" ? getInscriptionDict(locale) : null;
+  const offer = mode === "offer";
+  const ins = mode === "dossier" ? null : getInscriptionDict(locale, offer);
   const [check, setCheck] = useState<ReturnType<typeof screen> | null>(null);
   const [state, formAction] = useActionState<DossierState, FormData>(submitDossier, {
     ok: false,
@@ -553,6 +555,10 @@ export function DossierForm({
           />
           <span>
             {ins ? ins.mandateA : d.mandateA}
+            {offer ? (
+              // The public mandate PDF describes the CHF 360 terms: the terms listed above apply here.
+              ins?.mandateLink
+            ) : (
             <a
               href="/documents/mandat-de-recherche.pdf"
               target="_blank"
@@ -561,6 +567,7 @@ export function DossierForm({
             >
               {ins ? ins.mandateLink : d.mandateLink}
             </a>
+            )}
             {ins ? ins.mandateB : d.mandateB}
           </span>
         </label>

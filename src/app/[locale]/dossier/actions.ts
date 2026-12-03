@@ -15,7 +15,7 @@ export type DossierState = {
   ok: boolean;
   error?: "generic" | "consent" | "rate" | "formula" | "signature" | "documents" | "missing";
   reference?: string;
-  formula?: "A" | "B";
+  formula?: "A" | "B" | "R";
   firstName?: string;
   /** Inscription only: refused by the 3× income / debts / welfare check. */
   blocked?: ScreeningResult["reasons"];
@@ -58,6 +58,7 @@ function makeReference(): string {
 const FORMULA_LABEL = {
   A: "A — CHF 360 + 1 mois de loyer",
   B: "B — 12 % du loyer annuel",
+  R: "R — Sans frais (1 mois de loyer, CHF 25/visite si échec)",
 } as const;
 
 const REASON_LABEL = {
@@ -95,15 +96,17 @@ export async function submitDossier(
   // Honeypot: bots fill this hidden field; humans never see it.
   if (str("company") !== "") return { ok: true, reference: "FL-00000", formula: "B" };
 
-  const inscription = str("mode") === "inscription";
+  // "offer" = no-fee registration page: same checks as the inscription, no CHF 360.
+  const offer = str("mode") === "offer";
+  const inscription = str("mode") === "inscription" || offer;
 
   if (formData.get("consent") !== "on" || formData.get("mandate") !== "on") {
     return { ok: false, error: "consent" };
   }
 
   // The inscription page always uses formula A (CHF 360 + one month's rent).
-  const formula = inscription ? "A" : str("formula");
-  if (formula !== "A" && formula !== "B") return { ok: false, error: "formula" };
+  const formula = offer ? "R" : inscription ? "A" : str("formula");
+  if (formula !== "A" && formula !== "B" && formula !== "R") return { ok: false, error: "formula" };
 
   const firstName = str("firstName", 80);
   const lastName = str("lastName", 80);
@@ -173,7 +176,11 @@ export async function submitDossier(
     "Téléphone": phone,
     "E-mail": email,
     "Référence": reference,
-    Source: inscription ? "Inscription relocation (site)" : "Formulaire site",
+    Source: offer
+      ? "Inscription sans frais (site)"
+      : inscription
+        ? "Inscription relocation (site)"
+        : "Formulaire site",
     "Contrôle dossier": check.ok ? "Conforme" : "Bloqué",
     "Motif du contrôle": checkText,
   };
@@ -267,8 +274,17 @@ export async function submitDossier(
         check: checkText,
         terms: [
           "Mandat de recherche de 3 mois, canton de Genève et 10 km, Nyon inclus.",
-          "Frais d'ouverture de dossier CHF 360.– TVA comprise, acquis au mandataire et non déduits de la commission.",
-          "Commission : un mois de loyer charges comprises (hors TVA), due à la signature d'un bail pour un bien présenté par Florissant Immobilier International.",
+          ...(offer
+            ? [
+                "Aucuns frais d'ouverture de dossier.",
+                "Commission : un mois de loyer charges comprises (hors TVA), due à la signature d'un bail pour un bien présenté par Florissant Immobilier International.",
+                "Si le mandant, après avoir accepté par écrit (e-mail, WhatsApp, SMS) le dépôt de son dossier pour un bien, refuse le bail qui lui est attribué, la commission d'un mois de loyer charges comprises est due.",
+                "Si le mandat prend fin ou est résilié sans qu'un logement ait été trouvé, chaque visite effectuée est facturée CHF 25.–.",
+              ]
+            : [
+                "Frais d'ouverture de dossier CHF 360.– TVA comprise, acquis au mandataire et non déduits de la commission.",
+                "Commission : un mois de loyer charges comprises (hors TVA), due à la signature d'un bail pour un bien présenté par Florissant Immobilier International.",
+              ]),
           "Le mandant informe le mandataire de toute candidature déposée ailleurs et, immédiatement, de tout retrait d'une candidature déposée ; à défaut, un mois de loyer charges comprises est dû.",
           "Le mandant certifie l'exactitude des renseignements et autorise leur transmission aux régies et bailleurs concernés. Conditions complètes : florissantimmobilier.ch/documents/mandat-de-recherche.pdf",
         ],
@@ -325,8 +341,8 @@ export async function submitDossier(
         email,
         phone,
         reference,
-        subject: `${inscription ? "Inscription relocation" : "Dossier locataire"} ${reference} — ${
-          inscription ? (blocked ? "❌ BLOQUÉ" : "✅ conforme") : `Formule ${formula}`
+        subject: `${offer ? "Inscription sans frais" : inscription ? "Inscription relocation" : "Dossier locataire"} ${reference} — ${
+          inscription ? `${offer ? "SANS FRAIS — " : ""}${blocked ? "❌ BLOQUÉ" : "✅ conforme"}` : `Formule ${formula}`
         }${crmOk ? "" : " — ⚠ non transmis à Airtable"}`,
         body: summary + fileNote,
         preferredContact: "whatsapp",
@@ -346,7 +362,7 @@ export async function submitDossier(
   if (blocked) return { ok: true, reference, formula, firstName, blocked: check.reasons };
 
   let payLink: string | null = null;
-  if (inscription) {
+  if (inscription && !offer) {
     const base = `${siteUrl}/${locale}/inscription`;
     payLink = await createPaymentLink({
       reference,

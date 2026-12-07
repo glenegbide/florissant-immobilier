@@ -149,6 +149,7 @@ export async function submitDossier(
   const check = screen({
     maxRent: num("maxRent"),
     income: num("income"),
+    otherIncome: num("otherIncome"),
     debts: str("debts") === "yes",
     welfare: str("welfare") === "yes",
     second: hasSecond

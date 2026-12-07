@@ -50,13 +50,13 @@ export const metadata: Metadata = {
       "L'immobilier suisse, avec une vision internationale — vente, location, estimation et relocation en Suisse romande.",
     locale: "fr_CH",
     alternateLocale: "en_US",
-    images: [{ url: "/photos/hero_roses.jpg", width: 1200, height: 630 }],
+    images: [{ url: "/photos/og-florissant.jpg", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Florissant Immobilier International",
     description: "L'immobilier suisse, avec une vision internationale.",
-    images: ["/photos/hero_roses.jpg"],
+    images: ["/photos/og-florissant.jpg"],
   },
   robots: { index: true, follow: true },
 };

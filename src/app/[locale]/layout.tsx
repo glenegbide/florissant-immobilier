@@ -44,7 +44,7 @@ export default async function LocaleLayout({
     name: "Florissant Immobilier International",
     url: siteUrl,
     logo: `${siteUrl}/logo/icon.png`,
-    image: `${siteUrl}/photos/hero_roses.jpg`,
+    image: `${siteUrl}/photos/og-florissant.jpg`,
     email: "glen@florissantimmobilier.ch",
     telephone: "+41 76 452 10 91",
     address: {

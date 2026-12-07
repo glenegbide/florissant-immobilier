@@ -291,6 +291,7 @@ export function DossierForm({
       screen({
         maxRent,
         income,
+        otherIncome: n("otherIncome"),
         debts: f.get("debts") === "yes",
         welfare: f.get("welfare") === "yes",
         second:

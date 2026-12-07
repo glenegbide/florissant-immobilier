@@ -6,38 +6,34 @@ const fr = {
   eyebrow: "Confirmation de visite",
   title: "Confirmez votre visite",
   intro:
-    "Aucun document n'est demandé. Indiquez le bien visité, lisez les trois conditions, puis signez. Cela prend une minute.",
+    "Aucun document n'est demandé. Indiquez vos coordonnées, lisez les trois conditions, puis signez. Cela prend une minute.",
   sYou: "Vos coordonnées",
   firstName: "Prénom",
   lastName: "Nom",
   phone: "Téléphone",
   email: "E-mail",
-  sProperty: "Le bien visité",
-  address: "Adresse du bien",
-  landlord: "Régie ou propriétaire (si connu)",
-  rooms: "Nombre de pièces",
-  rent: "Loyer mensuel charges comprises (CHF)",
   visitDate: "Date de la visite",
   sTerms: "Conditions",
-  termsIntro: "Ces conditions concernent uniquement le bien indiqué ci-dessus.",
+  termsIntro:
+    "Ces conditions s'appliquent à tous les biens et à toutes les informations que Florissant Immobilier vous communique, par WhatsApp, e-mail, téléphone ou lors d'une visite.",
   terms: [
     {
       name: "termFee",
       title: "1. Commission d'un mois de loyer",
       text:
-        "Si un bail est conclu pour ce bien à mon nom (seul ou avec d'autres personnes), je verse à Florissant Immobilier International une commission égale à un mois de loyer, charges comprises, payable à la signature du bail. Aucun frais n'est dû si je ne loue pas ce bien.",
+        "Si un bail est conclu à mon nom (seul ou avec d'autres personnes) pour un bien que Florissant Immobilier International m'a présenté, je lui verse une commission égale à un mois de loyer, charges comprises, payable à la signature du bail. Aucun frais n'est dû si je ne loue aucun de ces biens.",
     },
     {
       name: "termNoBypass",
       title: "2. Non-contournement",
       text:
-        "Je ne contacte pas et ne traite pas directement, ni par un tiers (proche, ami, autre agence), avec la régie ou le propriétaire de ce bien sans passer par Florissant Immobilier. Si un bail est conclu pour ce bien dans les 12 mois suivant la visite, par moi ou par une personne de mon ménage, la commission reste due, même sans l'intervention de Florissant Immobilier.",
+        "Je ne contacte pas et ne traite pas directement, ni par un tiers (proche, ami, autre agence), avec la régie ou le propriétaire d'un bien présenté par Florissant Immobilier sans passer par elle. Si un bail est conclu pour un tel bien dans les 12 mois suivant sa présentation, par moi ou par une personne de mon ménage, la commission reste due, même sans l'intervention de Florissant Immobilier.",
     },
     {
       name: "termConfidential",
       title: "3. Confidentialité",
       text:
-        "Toutes les informations transmises par Florissant Immobilier (adresse, contacts de la régie ou du propriétaire, conditions, documents) sont strictement confidentielles. Je ne les transmets à personne et je ne les utilise pas pour un autre bien.",
+        "Toutes les informations que Florissant Immobilier me transmet, par quelque moyen que ce soit (adresses, photos, annonces, noms et contacts des régies ou des propriétaires, conditions, documents), sont strictement confidentielles. Je ne les transmets à personne et je ne les utilise qu'avec Florissant Immobilier.",
     },
   ],
   accept: "J'ai lu et j'accepte",
@@ -54,7 +50,7 @@ const fr = {
   sending: "Envoi…",
   errTerms: "Merci d'accepter les trois conditions.",
   errSignature: "Merci de signer dans le cadre et de taper votre prénom et votre nom.",
-  errMissing: "Merci de remplir les champs obligatoires (nom, téléphone, e-mail, adresse du bien, date).",
+  errMissing: "Merci de remplir les champs obligatoires (prénom, nom, téléphone, e-mail).",
   errRate: "Trop d'envois en peu de temps. Réessayez dans quelques minutes.",
   errGeneric: "L'envoi n'a pas fonctionné. Réessayez ou écrivez-nous sur WhatsApp.",
   doneTitle: "Merci, votre visite est confirmée",
@@ -70,39 +66,34 @@ const en: VisitDict = {
   eyebrow: "Visit confirmation",
   title: "Confirm your visit",
   intro:
-    "No documents needed. Enter the property you visited, read the three conditions, then sign. It takes one minute.",
+    "No documents needed. Enter your details, read the three conditions, then sign. It takes one minute.",
   sYou: "Your details",
   firstName: "First name",
   lastName: "Last name",
   phone: "Phone",
   email: "E-mail",
-  sProperty: "The property visited",
-  address: "Property address",
-  landlord: "Agency or owner (if known)",
-  rooms: "Number of rooms",
-  rent: "Monthly rent incl. charges (CHF)",
   visitDate: "Date of the visit",
   sTerms: "Conditions",
   termsIntro:
-    "These conditions only concern the property above. In case of doubt, the French version prevails.",
+    "These conditions apply to every property and every piece of information Florissant Immobilier shares with you, by WhatsApp, e-mail, phone or during a visit. In case of doubt, the French version prevails.",
   terms: [
     {
       name: "termFee",
       title: "1. Fee of one month's rent",
       text:
-        "If a lease is signed for this property in my name (alone or with others), I pay Florissant Immobilier International a fee equal to one month's rent, charges included, due when the lease is signed. Nothing is owed if I do not rent this property.",
+        "If a lease is signed in my name (alone or with others) for a property that Florissant Immobilier International presented to me, I pay it a fee equal to one month's rent, charges included, due when the lease is signed. Nothing is owed if I rent none of these properties.",
     },
     {
       name: "termNoBypass",
       title: "2. No bypassing",
       text:
-        "I will not contact or deal with the agency or owner of this property directly, or through someone else (relative, friend, other agency), without going through Florissant Immobilier. If a lease is signed for this property within 12 months of the visit, by me or a member of my household, the fee is still owed, even without Florissant Immobilier's involvement.",
+        "I will not contact or deal with the agency or owner of a property presented by Florissant Immobilier directly, or through someone else (relative, friend, other agency), without going through Florissant Immobilier. If a lease is signed for such a property within 12 months of it being presented, by me or a member of my household, the fee is still owed, even without Florissant Immobilier's involvement.",
     },
     {
       name: "termConfidential",
       title: "3. Confidentiality",
       text:
-        "All information shared by Florissant Immobilier (address, agency or owner contacts, conditions, documents) is strictly confidential. I will not pass it on to anyone or use it for another property.",
+        "All information Florissant Immobilier sends me, by any means (addresses, photos, listings, names and contacts of agencies or owners, conditions, documents), is strictly confidential. I will not pass it on to anyone and will only use it with Florissant Immobilier.",
     },
   ],
   accept: "I have read and accept",
@@ -119,7 +110,7 @@ const en: VisitDict = {
   sending: "Sending…",
   errTerms: "Please accept the three conditions.",
   errSignature: "Please sign in the box and type your first and last name.",
-  errMissing: "Please fill in the required fields (name, phone, e-mail, property address, date).",
+  errMissing: "Please fill in the required fields (first name, last name, phone, e-mail).",
   errRate: "Too many submissions in a short time. Please try again in a few minutes.",
   errGeneric: "Sending failed. Please try again or message us on WhatsApp.",
   doneTitle: "Thank you, your visit is confirmed",

@@ -56,9 +56,8 @@ export async function submitVisitConfirmation(
   const lastName = str("lastName", 80);
   const phone = str("phone", 40);
   const email = str("email", 160);
-  const address = str("address", 200);
   const visitDate = /^\d{4}-\d{2}-\d{2}$/.test(str("visitDate")) ? str("visitDate") : "";
-  if (!firstName || !lastName || phone.length < 6 || !isEmail(email) || !address || !visitDate) {
+  if (!firstName || !lastName || phone.length < 6 || !isEmail(email)) {
     return { ok: false, error: "missing" };
   }
 
@@ -77,16 +76,12 @@ export async function submitVisitConfirmation(
 
   const reference = makeReference();
   const signedAt = new Date();
-  const rentRaw = str("rent").replace(/['’\s]/g, "").replace(",", ".");
-  const rent = rentRaw && Number.isFinite(Number(rentRaw)) ? Math.round(Number(rentRaw)) : undefined;
 
   // Field names must match the "Confirmations de visite" table.
   const fields: AirtableFields = {
     "Nom complet": `${firstName} ${lastName}`,
     "Téléphone": phone,
     "E-mail": email,
-    "Adresse du bien visité": address,
-    "Date de la visite": visitDate,
     "Accepte la commission": true,
     "Accepte le non-contournement": true,
     "Accepte la confidentialité": true,
@@ -105,9 +100,7 @@ export async function submitVisitConfirmation(
   const put = (name: string, value: string | number | undefined) => {
     if (value !== undefined && value !== "") fields[name] = value;
   };
-  put("Régie / propriétaire", str("landlord", 160));
-  put("Nombre de pièces", str("rooms", 20));
-  put("Loyer mensuel", rent);
+  put("Date de la visite", visitDate);
   put("Lieu", str("place", 80));
 
   const id = await createCrmRecord(fields, VISIT_TABLE);

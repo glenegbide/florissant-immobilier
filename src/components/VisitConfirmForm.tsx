@@ -14,14 +14,6 @@ const inputCls =
   "w-full border border-line bg-white px-3.5 py-3 text-[0.95rem] text-ink outline-none transition-colors focus:border-bordeaux";
 const labelCls = "block text-[0.7rem] uppercase tracking-[0.18em] text-mutedbrand mb-2";
 
-export type VisitPrefill = {
-  address?: string;
-  landlord?: string;
-  rooms?: string;
-  rent?: string;
-  date?: string;
-};
-
 function Field({
   label,
   name,
@@ -29,7 +21,6 @@ function Field({
   required,
   autoComplete,
   inputMode,
-  defaultValue,
 }: {
   label: string;
   name: string;
@@ -37,7 +28,6 @@ function Field({
   required?: boolean;
   autoComplete?: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
-  defaultValue?: string;
 }) {
   return (
     <div>
@@ -52,7 +42,6 @@ function Field({
         required={required}
         autoComplete={autoComplete}
         inputMode={inputMode}
-        defaultValue={defaultValue}
         className={inputCls}
       />
     </div>
@@ -97,7 +86,7 @@ function Done({ t, reference }: { t: VisitDict; reference: string }) {
   );
 }
 
-export function VisitConfirmForm({ locale, prefill }: { locale: string; prefill: VisitPrefill }) {
+export function VisitConfirmForm({ locale }: { locale: string }) {
   const t = getVisitDict(locale);
   const [state, formAction] = useActionState<VisitState, FormData>(submitVisitConfirmation, {
     ok: false,
@@ -136,19 +125,9 @@ export function VisitConfirmForm({ locale, prefill }: { locale: string; prefill:
         <Field label={t.lastName} name="lastName" required autoComplete="family-name" />
         <Field label={t.phone} name="phone" type="tel" required autoComplete="tel" />
         <Field label={t.email} name="email" type="email" required autoComplete="email" />
+        <Field label={t.visitDate} name="visitDate" type="date" />
       </Section>
 
-      <Section title={t.sProperty}>
-        <div className="sm:col-span-2">
-          <Field label={t.address} name="address" required defaultValue={prefill.address} />
-        </div>
-        <div className="sm:col-span-2">
-          <Field label={t.landlord} name="landlord" defaultValue={prefill.landlord} />
-        </div>
-        <Field label={t.rooms} name="rooms" defaultValue={prefill.rooms} />
-        <Field label={t.rent} name="rent" inputMode="numeric" defaultValue={prefill.rent} />
-        <Field label={t.visitDate} name="visitDate" type="date" required defaultValue={prefill.date} />
-      </Section>
 
       <div className="border-t border-line pt-8">
         <h2 className="font-display text-2xl text-bordeaux">{t.sTerms}</h2>

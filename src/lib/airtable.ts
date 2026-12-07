@@ -13,13 +13,17 @@ function headers(token: string) {
   return { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
 }
 
-/** Creates one record. Returns its id on success, null otherwise; never throws. */
-export async function createCrmRecord(fields: AirtableFields): Promise<string | null> {
+/** Creates one record (in "Clients" unless another table is named).
+ *  Returns its id on success, null otherwise; never throws. */
+export async function createCrmRecord(
+  fields: AirtableFields,
+  table: string = TABLE
+): Promise<string | null> {
   const token = process.env.AIRTABLE_TOKEN;
   if (!token) return null;
   try {
     const res = await fetch(
-      `https://api.airtable.com/v0/${BASE_ID}/${encodeURIComponent(TABLE)}`,
+      `https://api.airtable.com/v0/${BASE_ID}/${encodeURIComponent(table)}`,
       {
         method: "POST",
         headers: headers(token),

@@ -5,9 +5,10 @@ import type { DossierState } from "@/app/[locale]/dossier/actions";
 import { getDossierDict, type DossierDict } from "@/lib/dossier-i18n";
 import { dossierPayment, site } from "@/lib/site";
 import { getInscriptionDict, type InscriptionDict } from "@/lib/inscription-i18n";
-import { parseAmount, screen } from "@/lib/screening";
+import { screen } from "@/lib/screening";
 import { SignaturePad } from "@/components/SignaturePad";
 import { useFormDraft } from "@/lib/use-form-draft";
+import { parseAmount } from "@/lib/screening";
 
 const inputCls =
   "w-full border border-line bg-white px-3.5 py-3 text-[0.95rem] text-ink outline-none transition-colors focus:border-bordeaux";

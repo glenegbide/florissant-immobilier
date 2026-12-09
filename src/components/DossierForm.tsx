@@ -9,7 +9,7 @@ import { screen } from "@/lib/screening";
 import { SignaturePad } from "@/components/SignaturePad";
 import { useFormDraft } from "@/lib/use-form-draft";
 import { PrestationsSection } from "@/components/PrestationsSection";
-import { COUPLE_TEXT, HOUSEHOLD, needsSecondPerson } from "@/lib/couple";
+import { COUPLE_TEXT, HOUSEHOLD, MISSING_TEXT, needsSecondPerson } from "@/lib/couple";
 import { parseAmount } from "@/lib/screening";
 
 const inputCls =
@@ -109,7 +109,6 @@ function YesNo({
               name={name}
               value={v}
               defaultChecked={!ask && v === "no"}
-              required={ask}
               className="h-4 w-4 accent-[#521f26]"
             />
             {l}
@@ -172,7 +171,17 @@ function CopyRow({ label, value, d }: { label: string; value: string; d: Dossier
   );
 }
 
-function Done({ state, d, ins }: { state: DossierState; d: DossierDict; ins: InscriptionDict | null }) {
+function Done({
+  state,
+  d,
+  ins,
+  locale = "fr",
+}: {
+  state: DossierState;
+  d: DossierDict;
+  ins: InscriptionDict | null;
+  locale?: string;
+}) {
   const ref = state.reference ?? "";
   const wa = (text: string) =>
     `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}`;
@@ -207,6 +216,17 @@ function Done({ state, d, ins }: { state: DossierState; d: DossierDict; ins: Ins
         <p className="mt-5 text-sm text-mutedbrand">
           {d.doneRef} : <span className="font-mono text-ink">{ref}</span>
         </p>
+        {ins && (state as DossierState & { toComplete?: string[] }).toComplete?.length ? (
+          <div className="mt-6 border-l-2 border-bordeaux bg-stone px-5 py-4 text-left">
+            <p className="text-[0.7rem] uppercase tracking-[0.18em] text-bordeaux">{MISSING_TEXT[locale === "en" ? "en" : "fr"].title}</p>
+            <p className="mt-2 text-sm font-light leading-relaxed text-ink">{MISSING_TEXT[locale === "en" ? "en" : "fr"].intro}</p>
+            <ul className="mt-2 list-disc pl-5 text-sm font-light text-ink">
+              {(state as DossierState & { toComplete?: string[] }).toComplete!.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
 
       {state.formula === "A" ? (
@@ -330,7 +350,7 @@ export function DossierForm({
   const formRef = useRef<HTMLFormElement>(null);
   useFormDraft(formRef, state.ok);
 
-  if (state.ok) return <Done state={state} d={d} ins={ins} />;
+  if (state.ok) return <Done state={state} d={d} ins={ins} locale={locale} />;
 
   // Live eligibility hint (the server makes the final decision).
   const onFormInput = (e: React.FormEvent<HTMLFormElement>) => {
@@ -390,7 +410,7 @@ export function DossierForm({
   const searchSection = (
       <Section title={d.sSearch}>
         <Select label={d.rooms} name="rooms" options={d.roomsOptions} placeholder={d.select} />
-        <Field label={d.maxRent} name="maxRent" inputMode="numeric" required={!!ins} />
+        <Field label={d.maxRent} name="maxRent" inputMode="numeric" />
         <Field label={d.areas} name="areas" placeholder={d.areasHint} />
         <Field label={d.excludedAreas} name="excludedAreas" />
         <Field label={d.moveIn} name="moveIn" type="date" />
@@ -464,9 +484,9 @@ export function DossierForm({
         <Field label={d.employer} name="employer" />
         <Field label={d.employerAddress} name="employerAddress" />
         <Field label={d.employedSince} name="employedSince" />
-        <Field label={d.income} name="income" inputMode="numeric" required={!!ins} />
+        <Field label={d.income} name="income" inputMode="numeric" />
         <Field label={d.otherIncome} name="otherIncome" inputMode="numeric" />
-        <YesNo label={ins ? `${d.debts} *` : d.debts} name="debts" d={d} ask={!!ins} />
+        <YesNo label={d.debts} name="debts" d={d} ask={!!ins} />
         {ins && <YesNo label={ins.welfare} name="welfare" d={d} ask />}
         {checkBanner}
       </Section>
@@ -477,9 +497,9 @@ export function DossierForm({
         {ins && (
           <div className="sm:col-span-2">
             <label className={labelCls} htmlFor="household">
-              {HOUSEHOLD[locale === "en" ? "en" : "fr"].label} *
+              {HOUSEHOLD[locale === "en" ? "en" : "fr"].label}
             </label>
-            <select id="household" name="household" defaultValue="" required className={inputCls}>
+            <select id="household" name="household" defaultValue="" className={inputCls}>
               <option value="">{d.select}</option>
               {HOUSEHOLD[locale === "en" ? "en" : "fr"].options.map(([v, l]) => (
                 <option key={v} value={v}>
@@ -502,7 +522,6 @@ export function DossierForm({
             name="hasSecond"
             checked={second}
             onChange={(e) => setSecond(e.target.checked)}
-            required={!!ins && needSecond}
             className="mt-1 h-4 w-4 shrink-0 accent-[#521f26]"
           />
           <span>{d.addSecond}</span>
@@ -528,7 +547,7 @@ export function DossierForm({
               <span className="hidden sm:block" />
               <Field label={d.firstName} name="c2FirstName" required />
               <Field label={d.lastName} name="c2LastName" required />
-              <Field label={d.phone} name="c2Phone" type="tel" inputMode="tel" required={!!ins} />
+              <Field label={d.phone} name="c2Phone" type="tel" inputMode="tel" />
               <Field label={d.email} name="c2Email" type="email" inputMode="email" />
               <Field label={d.birthDate} name="c2BirthDate" type="date" />
               <Field label={d.nationality} name="c2Nationality" />
@@ -560,14 +579,13 @@ export function DossierForm({
               ).map(([name, label, hint]) => (
                 <div key={name} className="border border-dashed border-line bg-white p-4">
                   <label className={labelCls} htmlFor={name}>
-                    {label} *
+                    {label}
                   </label>
                   <input
                     id={name}
                     name={name}
                     type="file"
                     multiple
-                    required
                     accept="application/pdf,image/jpeg,image/png,image/heic,image/heif,image/webp"
                     className="block w-full text-sm file:mr-4 file:border-0 file:bg-bordeaux file:px-4 file:py-2.5 file:text-[0.7rem] file:uppercase file:tracking-[0.15em] file:text-white"
                   />

@@ -45,10 +45,9 @@ export async function sendMessage(
   const email = String(formData.get("email") || "").trim();
   const body = String(formData.get("body") || "").trim();
 
-  // Honeypot: bots fill this hidden field; humans never see it.
-  if (String(formData.get("fl_trap_x9") || "").trim() !== "") {
-    return { ok: true };
-  }
+  // Hidden anti-spam field: a message that fills it is still kept, only
+  // flagged "spam probable" in the admin inbox. Nothing is ever deleted.
+  const maybeSpam = String(formData.get("fl_trap_x9") || "").trim() !== "";
 
   if (formData.get("consent") !== "on") {
     return { ok: false, error: "consent" };
@@ -63,9 +62,7 @@ export async function sendMessage(
     (h.get("x-forwarded-for") || "").split(",")[0].trim() ||
     h.get("x-real-ip") ||
     "unknown";
-  if (rateLimited(ip)) {
-    return { ok: false, error: "rate" };
-  }
+  const manyTries = rateLimited(ip);
 
   const rawType = String(formData.get("type") || "contact");
   const rawPreferred = String(formData.get("preferredContact") || "");
@@ -78,7 +75,10 @@ export async function sendMessage(
         name,
         email,
         phone: String(formData.get("phone") || "").trim() || null,
-        subject: String(formData.get("subject") || "").trim() || null,
+        subject:
+          [maybeSpam ? "⚠ spam probable" : "", manyTries ? "⚠ envois répétés" : "", String(formData.get("subject") || "").trim()]
+            .filter(Boolean)
+            .join(" — ") || null,
         body,
         reference,
         preferredContact: PREFERRED.includes(rawPreferred) ? rawPreferred : null,

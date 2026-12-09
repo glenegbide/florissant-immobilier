@@ -53,6 +53,8 @@ const fr = {
   errMissing: "Merci de remplir les champs obligatoires (prénom, nom, téléphone, e-mail).",
   errRate: "Trop d'envois en peu de temps. Réessayez dans quelques minutes.",
   errGeneric: "L'envoi n'a pas fonctionné. Réessayez ou écrivez-nous sur WhatsApp.",
+  errNetwork:
+    "La connexion a été interrompue pendant l'envoi. Vos réponses sont conservées : appuyez à nouveau sur le bouton pour renvoyer.",
   doneTitle: "Merci, votre visite est confirmée",
   doneText:
     "Nous avons bien reçu votre confirmation signée. Pour toute question, contactez Glen Egbide au +41 76 452 10 91.",
@@ -113,6 +115,8 @@ const en: VisitDict = {
   errMissing: "Please fill in the required fields (first name, last name, phone, e-mail).",
   errRate: "Too many submissions in a short time. Please try again in a few minutes.",
   errGeneric: "Sending failed. Please try again or message us on WhatsApp.",
+  errNetwork:
+    "The connection dropped while sending. Your answers are kept: press the button again to resend.",
   doneTitle: "Thank you, your visit is confirmed",
   doneText:
     "We have received your signed confirmation. For any question, contact Glen Egbide on +41 76 452 10 91.",

@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
-import { useFormStatus } from "react-dom";
+import { startTransition, useActionState, useEffect, useRef } from "react";
 import { SignaturePad } from "@/components/SignaturePad";
 import { getVisitDict, type VisitDict } from "@/lib/visit-i18n";
 import { localePath } from "@/lib/routes";
@@ -57,8 +56,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function SubmitButton({ t }: { t: VisitDict }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ t, pending }: { t: VisitDict; pending: boolean }) {
   return (
     <button
       type="submit"
@@ -86,11 +84,30 @@ function Done({ t, reference }: { t: VisitDict; reference: string }) {
   );
 }
 
+// A lost connection or server hiccup becomes a "press send again" message
+// instead of the "This page couldn't load" crash that wiped the form.
+async function sendVisit(prev: VisitState, fd: FormData): Promise<VisitState> {
+  try {
+    return await submitVisitConfirmation(prev, fd);
+  } catch (e) {
+    console.error("[visit] submit failed", e);
+    return { ok: false, error: "network" };
+  }
+}
+
 export function VisitConfirmForm({ locale }: { locale: string }) {
   const t = getVisitDict(locale);
-  const [state, formAction] = useActionState<VisitState, FormData>(submitVisitConfirmation, {
+  const [state, formAction, pending] = useActionState<VisitState, FormData>(sendVisit, {
     ok: false,
   });
+  // Submitted by hand (not <form action>) so React never clears the fields:
+  // after an error the client keeps everything and just presses send again.
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (pending) return;
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => formAction(fd));
+  };
 
   if (state.ok) return <Done t={t} reference={state.reference ?? ""} />;
 
@@ -101,14 +118,14 @@ export function VisitConfirmForm({ locale }: { locale: string }) {
         ? t.errTerms
         : state.error === "signature"
           ? t.errSignature
-          : state.error === "rate"
-            ? t.errRate
+          : state.error === "network"
+            ? t.errNetwork
             : state.error
               ? t.errGeneric
               : null;
 
   return (
-    <form action={formAction} className="space-y-10">
+    <form onSubmit={onSubmit} className="space-y-10">
       <input type="hidden" name="locale" value={locale} />
       {/* honeypot */}
       <input
@@ -188,7 +205,7 @@ export function VisitConfirmForm({ locale }: { locale: string }) {
         </p>
       )}
 
-      <SubmitButton t={t} />
+      <SubmitButton t={t} pending={pending} />
     </form>
   );
 }

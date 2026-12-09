@@ -216,19 +216,18 @@ function Done({
         <p className="mt-5 text-sm text-mutedbrand">
           {d.doneRef} : <span className="font-mono text-ink">{ref}</span>
         </p>
+        {ins && (state as DossierState & { toComplete?: string[] }).toComplete?.length ? (
+          <div className="mt-6 border-l-2 border-bordeaux bg-stone px-5 py-4 text-left">
+            <p className="text-[0.7rem] uppercase tracking-[0.18em] text-bordeaux">{MISSING_TEXT[locale === "en" ? "en" : "fr"].title}</p>
+            <p className="mt-2 text-sm font-light leading-relaxed text-ink">{MISSING_TEXT[locale === "en" ? "en" : "fr"].intro}</p>
+            <ul className="mt-2 list-disc pl-5 text-sm font-light text-ink">
+              {(state as DossierState & { toComplete?: string[] }).toComplete!.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
-
-      {ins && (state as DossierState & { toComplete?: string[] }).toComplete?.length ? (
-        <div className="border-l-2 border-bordeaux bg-stone px-6 py-5 text-left">
-          <p className="text-[0.7rem] uppercase tracking-[0.18em] text-bordeaux">{MISSING_TEXT[locale === "en" ? "en" : "fr"].title}</p>
-          <p className="mt-2 text-sm font-light leading-relaxed text-ink">{MISSING_TEXT[locale === "en" ? "en" : "fr"].intro}</p>
-          <ul className="mt-2 list-disc pl-5 text-sm font-light text-ink">
-            {(state as DossierState & { toComplete?: string[] }).toComplete!.map((m) => (
-              <li key={m}>{m}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
 
       {state.formula === "A" ? (
         <div className="border border-line bg-stone p-8">

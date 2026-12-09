@@ -13,7 +13,7 @@ import { createPaymentLink } from "@/lib/payrexx";
 
 export type DossierState = {
   ok: boolean;
-  error?: "generic" | "consent" | "rate" | "formula" | "signature" | "documents" | "missing";
+  error?: "generic" | "network" | "consent" | "rate" | "formula" | "signature" | "documents" | "missing";
   reference?: string;
   formula?: "A" | "B" | "R";
   firstName?: string;

@@ -49,8 +49,9 @@ export async function submitVisitConfirmation(
 ): Promise<VisitState> {
   const str = (k: string, max = 300) => String(formData.get(k) || "").trim().slice(0, max);
 
-  // Honeypot: bots fill this hidden field; humans never see it.
-  if (str("company") !== "") return { ok: true, reference: "CV-00000" };
+  // No honeypot drop here: phones auto-filled the old hidden "company" field
+  // and real signed confirmations were thrown away. A drawn signature is
+  // required, so every submission is kept.
 
   const firstName = str("firstName", 80);
   const lastName = str("lastName", 80);

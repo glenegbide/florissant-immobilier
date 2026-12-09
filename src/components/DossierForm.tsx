@@ -9,7 +9,7 @@ import { screen } from "@/lib/screening";
 import { SignaturePad } from "@/components/SignaturePad";
 import { useFormDraft } from "@/lib/use-form-draft";
 import { PrestationsSection } from "@/components/PrestationsSection";
-import { COUPLE_TEXT, needsSecondPerson } from "@/lib/couple";
+import { COUPLE_TEXT, HOUSEHOLD, needsSecondPerson } from "@/lib/couple";
 import { parseAmount } from "@/lib/screening";
 
 const inputCls =
@@ -336,7 +336,7 @@ export function DossierForm({
   const onFormInput = (e: React.FormEvent<HTMLFormElement>) => {
     if (!ins) return;
     const f = new FormData(e.currentTarget);
-    setNeedSecond(needsSecondPerson(f.get("civilStatus"), f.get("adults")));
+    setNeedSecond(needsSecondPerson(f.get("civilStatus"), f.get("adults"), f.get("household")));
     const n = (k: string) => {
       const v = parseAmount(f.get(k));
       return v && v > 0 ? v : undefined;
@@ -474,6 +474,21 @@ export function DossierForm({
       {!ins && searchSection}
 
       <Section title={d.sHousehold}>
+        {ins && (
+          <div className="sm:col-span-2">
+            <label className={labelCls} htmlFor="household">
+              {HOUSEHOLD[locale === "en" ? "en" : "fr"].label} *
+            </label>
+            <select id="household" name="household" defaultValue="" required className={inputCls}>
+              <option value="">{d.select}</option>
+              {HOUSEHOLD[locale === "en" ? "en" : "fr"].options.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <Field label={d.adults} name="adults" inputMode="numeric" />
         <Field label={d.children} name="children" inputMode="numeric" />
         <Field label={d.pets} name="pets" />

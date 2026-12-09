@@ -11,7 +11,7 @@ import { readUploads, saveDossierFiles, type StoredFile } from "@/lib/dossier-fi
 import { buildSignedPdf } from "@/lib/dossier-pdf";
 import { createPaymentLink } from "@/lib/payrexx";
 import { readPrestations } from "@/lib/prestations";
-import { needsSecondPerson } from "@/lib/couple";
+import { HOUSEHOLD_LABEL_FR, needsSecondPerson } from "@/lib/couple";
 
 export type DossierState = {
   ok: boolean;
@@ -221,6 +221,8 @@ async function submitDossierInner(
   // Revenus et prestations (chômage, AVS, AI, pensions, allocations…)
   const prest = readPrestations(formData);
   if (prest.text) put("Prestations et revenus", prest.text);
+  const household = HOUSEHOLD_LABEL_FR[str("household")];
+  if (household) put("Situation du ménage", household);
   if (hasSecond) {
     put("C2 Rôle", c2Role === "guarantor" ? "Garant" : "Conjoint·e / co-titulaire");
     put("C2 Prénom", str("c2FirstName", 80));
@@ -258,6 +260,7 @@ async function submitDossierInner(
           ["Secteurs exclus", str("excludedAreas")],
           ["Entrée souhaitée", date("moveIn") ?? ""],
           ["Critères", str("criteria")],
+          ["Situation", HOUSEHOLD_LABEL_FR[str("household")] ?? "-"],
           ["Ménage", `${num("adults") ?? "-"} adulte(s), ${num("children") ?? 0} enfant(s), animaux : ${str("pets") || "-"}`],
         ],
         rows: [
@@ -398,7 +401,7 @@ const FAIL_REASON: Record<string, string> = {
   signature: "signature manquante",
   documents: "documents obligatoires manquants",
   rate: "trop d'envois en peu de temps",
-  second: "2e personne manquante (marié·e / partenariat / 2 adultes) ou son téléphone manque",
+  second: "2e personne manquante (couple marié ou non, partenariat, colocation, 2 adultes) ou son téléphone manque",
   network: "erreur pendant l'envoi",
   crash: "erreur du serveur pendant le traitement",
 };
@@ -507,7 +510,7 @@ export async function submitDossier(prev: DossierState, formData: FormData): Pro
     const hasSecond = formData.get("hasSecond") === "on" && String(formData.get("c2LastName") || "").trim() !== "";
     const c2Phone = String(formData.get("c2Phone") || "").replace(/[^\d+]/g, "");
     if (
-      (needsSecondPerson(formData.get("civilStatus"), formData.get("adults")) && !hasSecond) ||
+      (needsSecondPerson(formData.get("civilStatus"), formData.get("adults"), formData.get("household")) && !hasSecond) ||
       (hasSecond && c2Phone.length < 6)
     ) {
       await saveIncompleteDossier(formData, "second").catch((err) => console.error(err));

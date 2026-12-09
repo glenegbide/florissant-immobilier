@@ -83,6 +83,8 @@ const fr = {
   errConsent: "Merci d'accepter le mandat de recherche et la politique de confidentialité.",
   errFormula: "Merci de choisir une formule.",
   errRate: "Trop d'envois en peu de temps. Merci de réessayer dans quelques minutes.",
+  errNetwork:
+    "La connexion a été interrompue pendant l'envoi. Vos réponses sont conservées : vérifiez votre connexion (Wi-Fi de préférence) et appuyez à nouveau sur Envoyer.",
   doneTitle: "Merci, votre dossier est bien reçu",
   doneText: "Nous vous contactons très rapidement pour lancer votre recherche.",
   doneRef: "Référence de votre dossier",
@@ -189,6 +191,8 @@ const en: typeof fr = {
   errConsent: "Please accept the search mandate and the privacy policy.",
   errFormula: "Please choose a fee option.",
   errRate: "Too many submissions in a short time. Please try again in a few minutes.",
+  errNetwork:
+    "The connection dropped while sending. Your answers are kept: check your connection (Wi-Fi if possible) and press Send again.",
   doneTitle: "Thank you, we have received your application",
   doneText: "We will contact you very shortly to start your search.",
   doneRef: "Your file reference",

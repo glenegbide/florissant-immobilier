@@ -1,7 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { submitDossier, type DossierState } from "@/app/[locale]/dossier/actions";
 import { getDossierDict, type DossierDict } from "@/lib/dossier-i18n";
 import { dossierPayment, site } from "@/lib/site";
@@ -128,8 +127,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function SubmitButton({ d, label }: { d: DossierDict; label?: string }) {
-  const { pending } = useFormStatus();
+function SubmitButton({ d, label, pending }: { d: DossierDict; label?: string; pending: boolean }) {
   return (
     <button
       type="submit"
@@ -256,6 +254,52 @@ function Done({ state, d, ins }: { state: DossierState; d: DossierDict; ins: Ins
   );
 }
 
+// Phone photos are often 4–12 MB each. Sent as-is over mobile data, the upload
+// can drop, and a dropped upload used to crash the page. Shrink them first.
+const SHRINK_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_SIDE = 2000;
+
+async function shrinkImage(file: File): Promise<File> {
+  if (!SHRINK_TYPES.has(file.type) || file.size < 600 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.fillStyle = "#fff"; // PNG transparency → white, not black
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.82));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch {
+    return file; // unreadable on this device: send the original
+  }
+}
+
+async function shrinkUploads(fd: FormData): Promise<FormData> {
+  const out = new FormData();
+  for (const [k, v] of fd.entries()) {
+    out.append(k, typeof v === "string" || v.size === 0 ? v : await shrinkImage(v));
+  }
+  return out;
+}
+
+// Wraps the server action: a lost connection or server hiccup becomes a
+// friendly "try again" message instead of the "This page couldn't load" crash.
+async function sendDossier(prev: DossierState, fd: FormData): Promise<DossierState> {
+  try {
+    return await submitDossier(prev, await shrinkUploads(fd));
+  } catch (e) {
+    console.error("[dossier] submit failed", e);
+    return { ok: false, error: "network" };
+  }
+}
+
 export function DossierForm({
   locale,
   mode = "dossier",
@@ -269,7 +313,7 @@ export function DossierForm({
   const offer = mode === "offer";
   const ins = mode === "dossier" ? null : getInscriptionDict(locale, offer);
   const [check, setCheck] = useState<ReturnType<typeof screen> | null>(null);
-  const [state, formAction] = useActionState<DossierState, FormData>(submitDossier, {
+  const [state, formAction, pending] = useActionState<DossierState, FormData>(sendDossier, {
     ok: false,
   });
   const [second, setSecond] = useState(false);
@@ -305,6 +349,15 @@ export function DossierForm({
       })
     );
   };
+  // Submitted by hand (not <form action>) so React never clears the fields:
+  // after an error the client keeps everything they typed and just presses send again.
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (pending) return;
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => formAction(fd));
+  };
+
   const checkBanner =
     ins && check ? (
       <p
@@ -347,7 +400,7 @@ export function DossierForm({
     "flex cursor-pointer gap-4 border border-line bg-white p-5 transition-colors has-[:checked]:border-bordeaux has-[:checked]:bg-stone";
 
   return (
-    <form action={formAction} onInput={onFormInput} onChange={onFormInput} className="space-y-10">
+    <form onSubmit={onSubmit} onInput={onFormInput} onChange={onFormInput} className="space-y-10">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="mode" value={mode} />
       {/* honeypot */}
@@ -596,11 +649,13 @@ export function DossierForm({
                     ? ins.errDocuments
                     : state.error === "missing" && ins
                       ? ins.errMissing
-                      : d.errGeneric}
+                      : state.error === "network"
+                        ? d.errNetwork
+                        : d.errGeneric}
         </p>
       )}
 
-      <SubmitButton d={d} label={ins?.send} />
+      <SubmitButton d={d} label={ins?.send} pending={pending} />
     </form>
   );
 }

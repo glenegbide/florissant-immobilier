@@ -13,6 +13,38 @@ export function SignaturePad({ name, label, hint, clearLabel }: {
   const drawing = useRef(false);
   const drawn = useRef(false);
   const [value, setValue] = useState("");
+  const hidden = useRef<HTMLInputElement>(null);
+
+  // Tell the form's autosave that the signature changed (hidden inputs fire no events).
+  useEffect(() => {
+    hidden.current?.dispatchEvent(new Event("input", { bubbles: true }));
+  }, [value]);
+
+  // Autosave restore: redraw a signature saved on the client's device.
+  useEffect(() => {
+    const input = hidden.current;
+    const c = canvas.current;
+    if (!input || !c) return;
+    const onRestore = (e: Event) => {
+      const url = (e as CustomEvent<string>).detail;
+      if (!url || !url.startsWith("data:image/png")) return;
+      const img = new Image();
+      img.onload = () => {
+        const ctx = c.getContext("2d");
+        if (!ctx) return;
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, img.width, img.height, 0, 0, c.width, c.height);
+        ctx.restore();
+        drawn.current = true;
+        setValue(c.toDataURL("image/png"));
+      };
+      img.src = url;
+    };
+    input.addEventListener("draft:restore", onRestore);
+    return () => input.removeEventListener("draft:restore", onRestore);
+  }, []);
 
   useEffect(() => {
     const c = canvas.current;
@@ -93,7 +125,7 @@ export function SignaturePad({ name, label, hint, clearLabel }: {
           drawing.current = false;
         }}
       />
-      <input type="hidden" name={name} value={value} />
+      <input ref={hidden} type="hidden" name={name} value={value} />
       <div className="mt-2 flex items-center justify-between text-xs">
         <span className="font-light text-mutedbrand">{hint}</span>
         <button

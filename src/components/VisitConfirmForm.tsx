@@ -2,12 +2,10 @@
 
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import { SignaturePad } from "@/components/SignaturePad";
+import { useFormDraft } from "@/lib/use-form-draft";
 import { getVisitDict, type VisitDict } from "@/lib/visit-i18n";
 import { localePath } from "@/lib/routes";
-import {
-  submitVisitConfirmation,
-  type VisitState,
-} from "@/app/[locale]/confirmation-visite/actions";
+import type { VisitState } from "@/app/[locale]/confirmation-visite/actions";
 
 const inputCls =
   "w-full border border-line bg-white px-3.5 py-3 text-[0.95rem] text-ink outline-none transition-colors focus:border-bordeaux";
@@ -86,9 +84,11 @@ function Done({ t, reference }: { t: VisitDict; reference: string }) {
 
 // A lost connection or server hiccup becomes a "press send again" message
 // instead of the "This page couldn't load" crash that wiped the form.
-async function sendVisit(prev: VisitState, fd: FormData): Promise<VisitState> {
+async function sendVisit(_prev: VisitState, fd: FormData): Promise<VisitState> {
   try {
-    return await submitVisitConfirmation(prev, fd);
+    const res = await fetch("/api/forms/visit", { method: "POST", body: fd });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as VisitState;
   } catch (e) {
     console.error("[visit] submit failed", e);
     return { ok: false, error: "network" };
@@ -109,6 +109,10 @@ export function VisitConfirmForm({ locale }: { locale: string }) {
     startTransition(() => formAction(fd));
   };
 
+  // Autosave on the client's device: nothing lost if the tab reloads.
+  const formRef = useRef<HTMLFormElement>(null);
+  useFormDraft(formRef, state.ok);
+
   if (state.ok) return <Done t={t} reference={state.reference ?? ""} />;
 
   const errorText =
@@ -125,7 +129,7 @@ export function VisitConfirmForm({ locale }: { locale: string }) {
               : null;
 
   return (
-    <form onSubmit={onSubmit} className="space-y-10">
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-10">
       <input type="hidden" name="locale" value={locale} />
       {/* honeypot */}
       <input

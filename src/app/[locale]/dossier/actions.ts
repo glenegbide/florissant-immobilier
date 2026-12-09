@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { createCrmRecord, uploadCrmAttachment, type AirtableFields } from "@/lib/airtable";
 import { dossierPayment, siteUrl } from "@/lib/site";
-import { screen, type ScreeningResult } from "@/lib/screening";
+import { parseAmount, screen, type ScreeningResult } from "@/lib/screening";
 import { readUploads, saveDossierFiles, type StoredFile } from "@/lib/dossier-files";
 import { buildSignedPdf } from "@/lib/dossier-pdf";
 import { createPaymentLink } from "@/lib/payrexx";
@@ -82,12 +82,8 @@ async function submitDossierInner(
 ): Promise<DossierState> {
   const str = (k: string, max = 300) =>
     String(formData.get(k) || "").trim().slice(0, max);
-  const num = (k: string): number | undefined => {
-    const raw = str(k).replace(/['’\s]/g, "").replace(",", ".");
-    if (!raw) return undefined;
-    const n = Number(raw);
-    return Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined;
-  };
+  // "5'000.-", "3.500", "5 000 €", "CHF 2500"… all read correctly.
+  const num = (k: string): number | undefined => parseAmount(str(k));
   const date = (k: string): string | undefined => {
     const v = str(k);
     return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined;

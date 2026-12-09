@@ -11,6 +11,7 @@ import { readUploads, saveDossierFiles, type StoredFile } from "@/lib/dossier-fi
 import { buildSignedPdf } from "@/lib/dossier-pdf";
 import { createPaymentLink } from "@/lib/payrexx";
 import { readPrestations } from "@/lib/prestations";
+import { needsSecondPerson } from "@/lib/couple";
 
 export type DossierState = {
   ok: boolean;
@@ -397,6 +398,7 @@ const FAIL_REASON: Record<string, string> = {
   signature: "signature manquante",
   documents: "documents obligatoires manquants",
   rate: "trop d'envois en peu de temps",
+  second: "2e personne manquante (marié·e / partenariat / 2 adultes) ou son téléphone manque",
   network: "erreur pendant l'envoi",
   crash: "erreur du serveur pendant le traitement",
 };
@@ -499,6 +501,19 @@ async function saveIncompleteDossier(formData: FormData, reason: string): Promis
 }
 
 export async function submitDossier(prev: DossierState, formData: FormData): Promise<DossierState> {
+  // Couple / 2 adults: the second person (with a phone number) is required.
+  const mode = String(formData.get("mode") || "");
+  if (mode === "inscription" || mode === "offer") {
+    const hasSecond = formData.get("hasSecond") === "on" && String(formData.get("c2LastName") || "").trim() !== "";
+    const c2Phone = String(formData.get("c2Phone") || "").replace(/[^\d+]/g, "");
+    if (
+      (needsSecondPerson(formData.get("civilStatus"), formData.get("adults")) && !hasSecond) ||
+      (hasSecond && c2Phone.length < 6)
+    ) {
+      await saveIncompleteDossier(formData, "second").catch((err) => console.error(err));
+      return { ok: false, error: "missing", needSecond: true } as DossierState;
+    }
+  }
   let result: DossierState;
   try {
     result = await submitDossierInner(prev, formData);

@@ -9,6 +9,7 @@ import { screen } from "@/lib/screening";
 import { SignaturePad } from "@/components/SignaturePad";
 import { useFormDraft } from "@/lib/use-form-draft";
 import { PrestationsSection } from "@/components/PrestationsSection";
+import { COUPLE_TEXT, needsSecondPerson } from "@/lib/couple";
 import { parseAmount } from "@/lib/screening";
 
 const inputCls =
@@ -322,6 +323,9 @@ export function DossierForm({
     ok: false,
   });
   const [second, setSecond] = useState(false);
+  // Married / partnership / 2+ adults → the second person is required.
+  const [needSecond, setNeedSecond] = useState(false);
+  const couple = COUPLE_TEXT[locale === "en" ? "en" : "fr"];
   // Autosave on the client's device: nothing lost if the tab reloads or they take their time.
   const formRef = useRef<HTMLFormElement>(null);
   useFormDraft(formRef, state.ok);
@@ -332,6 +336,7 @@ export function DossierForm({
   const onFormInput = (e: React.FormEvent<HTMLFormElement>) => {
     if (!ins) return;
     const f = new FormData(e.currentTarget);
+    setNeedSecond(needsSecondPerson(f.get("civilStatus"), f.get("adults")));
     const n = (k: string) => {
       const v = parseAmount(f.get(k));
       return v && v > 0 ? v : undefined;
@@ -482,10 +487,16 @@ export function DossierForm({
             name="hasSecond"
             checked={second}
             onChange={(e) => setSecond(e.target.checked)}
+            required={!!ins && needSecond}
             className="mt-1 h-4 w-4 shrink-0 accent-[#521f26]"
           />
           <span>{d.addSecond}</span>
         </label>
+        {ins && needSecond && !second && (
+          <p className="mt-4 border-l-2 border-red-700 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-900" role="status">
+            {couple.notice}
+          </p>
+        )}
         {second && (
           <div className="mt-8">
             <h2 className="mb-6 font-display text-2xl text-bordeaux">{d.sSecond}</h2>
@@ -502,7 +513,7 @@ export function DossierForm({
               <span className="hidden sm:block" />
               <Field label={d.firstName} name="c2FirstName" required />
               <Field label={d.lastName} name="c2LastName" required />
-              <Field label={d.phone} name="c2Phone" type="tel" inputMode="tel" />
+              <Field label={d.phone} name="c2Phone" type="tel" inputMode="tel" required={!!ins} />
               <Field label={d.email} name="c2Email" type="email" inputMode="email" />
               <Field label={d.birthDate} name="c2BirthDate" type="date" />
               <Field label={d.nationality} name="c2Nationality" />
@@ -657,6 +668,8 @@ export function DossierForm({
                   ? ins.errSignature
                   : state.error === "documents" && ins
                     ? ins.errDocuments
+                    : state.error === "missing" && ins && (state as DossierState & { needSecond?: boolean }).needSecond
+                      ? couple.error
                     : state.error === "missing" && ins
                       ? ins.errMissing
                       : state.error === "network"

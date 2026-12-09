@@ -10,6 +10,7 @@ import { parseAmount, screen, type ScreeningResult } from "@/lib/screening";
 import { readUploads, saveDossierFiles, type StoredFile } from "@/lib/dossier-files";
 import { buildSignedPdf } from "@/lib/dossier-pdf";
 import { createPaymentLink } from "@/lib/payrexx";
+import { readPrestations } from "@/lib/prestations";
 
 export type DossierState = {
   ok: boolean;
@@ -216,6 +217,9 @@ async function submitDossierInner(
   put("Enfants", num("children"));
   put("Animaux", str("pets"));
   put("Véhicules", num("vehicles"));
+  // Revenus et prestations (chômage, AVS, AI, pensions, allocations…)
+  const prest = readPrestations(formData);
+  if (prest.text) put("Prestations et revenus", prest.text);
   if (hasSecond) {
     put("C2 Rôle", c2Role === "guarantor" ? "Garant" : "Conjoint·e / co-titulaire");
     put("C2 Prénom", str("c2FirstName", 80));
@@ -245,6 +249,7 @@ async function submitDossierInner(
         date: new Date(),
         place: str("place", 80) || "Genève",
         c2Label,
+        extra: prest.rows,
         search: [
           ["Pièces", str("rooms")],
           ["Loyer maximum c.c.", money("maxRent")],

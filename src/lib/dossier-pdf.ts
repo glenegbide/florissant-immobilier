@@ -47,6 +47,8 @@ export type PdfInput = {
   signature1: string | null; // data:image/png;base64,…
   signature2: string | null;
   c2Label: string | null;
+  /** "Revenus et prestations" answers (label, answer). */
+  extra?: [label: string, value: string][];
 };
 
 export async function buildSignedPdf(d: PdfInput): Promise<Uint8Array> {
@@ -111,6 +113,16 @@ export async function buildSignedPdf(d: PdfInput): Promise<Uint8Array> {
     page.drawText(fit(l, reg, 8.5, LW - 8), { x: M + 4, y: y + 3, size: 8.5, font: reg, color: GREY });
     page.drawText(fit(a || "-", reg, 8.5, VW - 8), { x: M + LW + 4, y: y + 3, size: 8.5, font: reg });
     if (d.c2Label) page.drawText(fit(b || "-", reg, 8.5, VW - 8), { x: M + LW + VW + 4, y: y + 3, size: 8.5, font: reg });
+  }
+
+  if (d.extra?.length) {
+    band("Revenus et prestations");
+    for (const [l, v] of d.extra) {
+      need(13);
+      y -= 12.5;
+      page.drawText(fit(l, reg, 8.5, 200), { x: M + 4, y: y + 3, size: 8.5, font: reg, color: GREY });
+      page.drawText(fit(v || "-", v.startsWith("Oui") ? bold : reg, 8.5, CW - 214), { x: M + 210, y: y + 3, size: 8.5, font: v.startsWith("Oui") ? bold : reg });
+    }
   }
 
   band("Contrôle du dossier");

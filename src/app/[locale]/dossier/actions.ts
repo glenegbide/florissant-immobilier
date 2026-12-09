@@ -11,7 +11,7 @@ import { readUploads, saveDossierFiles, type StoredFile } from "@/lib/dossier-fi
 import { buildSignedPdf } from "@/lib/dossier-pdf";
 import { createPaymentLink } from "@/lib/payrexx";
 import { readPrestations } from "@/lib/prestations";
-import { HOUSEHOLD_LABEL_FR, needsSecondPerson } from "@/lib/couple";
+import { HOUSEHOLD_LABEL_FR, missingItems } from "@/lib/couple";
 
 export type DossierState = {
   ok: boolean;
@@ -124,16 +124,10 @@ async function submitDossierInner(
   const sig2 = str("signature2", 1_500_000);
   let docs: StoredFile[] = [];
   if (inscription) {
-    if (num("maxRent") === undefined || num("income") === undefined || !str("debts") || !str("welfare")) {
-      return { ok: false, error: "missing" };
-    }
-    if (hasSecond && (!str("c2Debts") || !str("c2Welfare"))) return { ok: false, error: "missing" };
-    if (!isPng(sig1) || (hasSecond && !isPng(sig2))) return { ok: false, error: "signature" };
-    for (const d of DOC_FIELDS) {
-      const files = await readUploads(formData, d.input);
-      if (d.required && files.length === 0) return { ok: false, error: "documents" };
-      docs = docs.concat(files);
-    }
+    // Never refuse: missing answers or documents are listed "À COMPLÉTER"
+    // (Airtable Notes + shown to the client) and asked for afterwards.
+    if (!isPng(sig1)) return { ok: false, error: "signature" };
+    for (const d of DOC_FIELDS) docs = docs.concat(await readUploads(formData, d.input));
   }
 
   const h = await headers();
@@ -155,7 +149,9 @@ async function submitDossierInner(
       ? { role: c2Role, income: num("c2Income"), debts: str("c2Debts") === "yes", welfare: str("c2Welfare") === "yes" }
       : null,
   });
-  const blocked = inscription && !check.ok;
+  // Missing rent/income is "to verify", never a refusal (we ask the client).
+  const amountsKnown = num("maxRent") !== undefined && num("income") !== undefined;
+  const blocked = inscription && !check.ok && amountsKnown;
   const checkText = check.ok
     ? `Conforme — revenus ${check.ratio ?? "?"}× le loyer maximum`
     : `Bloqué — ${check.reasons.map((r) => REASON_LABEL[r]).join(", ")}` +
@@ -223,6 +219,12 @@ async function submitDossierInner(
   if (prest.text) put("Prestations et revenus", prest.text);
   const household = HOUSEHOLD_LABEL_FR[str("household")];
   if (household) put("Situation du ménage", household);
+  if (inscription && !amountsKnown) {
+    put("Contrôle dossier", "À vérifier");
+    put("Motif du contrôle", "Loyer maximum ou revenus non indiqués : à demander au client");
+  }
+  const toComplete = inscription ? missingItems(formData, "fr") : [];
+  if (toComplete.length) put("Notes", "À COMPLÉTER — demander au client :\n• " + toComplete.join("\n• "));
   if (hasSecond) {
     put("C2 Rôle", c2Role === "guarantor" ? "Garant" : "Conjoint·e / co-titulaire");
     put("C2 Prénom", str("c2FirstName", 80));
@@ -504,19 +506,6 @@ async function saveIncompleteDossier(formData: FormData, reason: string): Promis
 }
 
 export async function submitDossier(prev: DossierState, formData: FormData): Promise<DossierState> {
-  // Couple / 2 adults: the second person (with a phone number) is required.
-  const mode = String(formData.get("mode") || "");
-  if (mode === "inscription" || mode === "offer") {
-    const hasSecond = formData.get("hasSecond") === "on" && String(formData.get("c2LastName") || "").trim() !== "";
-    const c2Phone = String(formData.get("c2Phone") || "").replace(/[^\d+]/g, "");
-    if (
-      (needsSecondPerson(formData.get("civilStatus"), formData.get("adults"), formData.get("household")) && !hasSecond) ||
-      (hasSecond && c2Phone.length < 6)
-    ) {
-      await saveIncompleteDossier(formData, "second").catch((err) => console.error(err));
-      return { ok: false, error: "missing", needSecond: true } as DossierState;
-    }
-  }
   let result: DossierState;
   try {
     result = await submitDossierInner(prev, formData);
@@ -528,6 +517,12 @@ export async function submitDossier(prev: DossierState, formData: FormData): Pro
   }
   if (!result.ok) {
     await saveIncompleteDossier(formData, result.error ?? "generic").catch((err) => console.error(err));
+    return result;
+  }
+  const mode = String(formData.get("mode") || "");
+  if (mode === "inscription" || mode === "offer") {
+    const missing = missingItems(formData, formData.get("locale") === "en" ? "en" : "fr");
+    if (missing.length) return { ...result, toComplete: missing } as DossierState;
   }
   return result;
 }

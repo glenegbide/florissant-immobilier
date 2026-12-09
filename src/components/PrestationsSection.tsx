@@ -25,7 +25,7 @@ export function PrestationsSection({ locale, hasSecond }: { locale: string; hasS
             <div key={p.key} className="py-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[0.95rem] font-light text-ink">
-                  {p[l]} <span className="text-bordeaux">*</span>
+                  {p[l]}
                 </p>
                 <div className="flex gap-6">
                   {(
@@ -39,7 +39,6 @@ export function PrestationsSection({ locale, hasSecond }: { locale: string; hasS
                         type="radio"
                         name={name}
                         value={v}
-                        required
                         onChange={() => setYes((s) => ({ ...s, [p.key]: v === "yes" }))}
                         className="h-4 w-4 accent-[#521f26]"
                       />

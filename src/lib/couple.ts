@@ -53,3 +53,37 @@ export const COUPLE_TEXT = {
       "The second person is missing: as you are moving in with someone (couple, flatmates or 2 adults), please add their details, including their phone number.",
   },
 } as const;
+
+
+/** Never refuse a client: list what is missing so we can ask for it. */
+export function missingItems(fd: FormData, lang: "fr" | "en" = "fr"): string[] {
+  const g = (k: string) => String(fd.get(k) || "").trim();
+  const files = (k: string) => fd.getAll(k).filter((v) => typeof v !== "string" && v.size > 0).length;
+  const fr = lang === "fr";
+  const out: string[] = [];
+  const hasSecond = fd.get("hasSecond") === "on" && g("c2LastName") !== "";
+  if (needsSecondPerson(fd.get("civilStatus"), fd.get("adults"), fd.get("household")) && !hasSecond)
+    out.push(fr ? "Informations de la 2e personne (couple / colocation / 2 adultes), avec son téléphone" : "Second person's details (couple / flatmates / 2 adults), including their phone");
+  if (hasSecond && g("c2Phone").replace(/[^\d+]/g, "").length < 6)
+    out.push(fr ? "Téléphone de la 2e personne" : "Second person's phone number");
+  if (!g("maxRent")) out.push(fr ? "Loyer maximum" : "Maximum rent");
+  if (!g("income")) out.push(fr ? "Revenu mensuel net" : "Net monthly income");
+  if (!g("debts") || !g("welfare")) out.push(fr ? "Réponses poursuites / aide sociale" : "Debt enforcement / social assistance answers");
+  if (hasSecond && (!g("c2Debts") || !g("c2Welfare"))) out.push(fr ? "Réponses poursuites / aide sociale de la 2e personne" : "Second person's debt enforcement / social assistance answers");
+  if (!files("docId")) out.push(fr ? "Pièce d'identité / permis de séjour" : "ID / residence permit");
+  if (!files("docDebts")) out.push(fr ? "Attestation de non-poursuite (moins de 3 mois)" : "Debt enforcement certificate (less than 3 months old)");
+  if (!files("docIncome")) out.push(fr ? "3 dernières fiches de salaire" : "Last 3 payslips");
+  if (!g("household")) out.push(fr ? "Situation du ménage (seul·e, couple, colocation…)" : "Household (alone, couple, flatmates…)");
+  return out;
+}
+
+export const MISSING_TEXT = {
+  fr: {
+    title: "À compléter",
+    intro: "Votre inscription est bien enregistrée. Pour présenter votre dossier aux régies, envoyez-nous encore par WhatsApp (076 452 10 91) ou par e-mail :",
+  },
+  en: {
+    title: "Still needed",
+    intro: "Your registration is saved. To present your file to agencies, please still send us by WhatsApp (+41 76 452 10 91) or e-mail:",
+  },
+} as const;

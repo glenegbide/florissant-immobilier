@@ -8,6 +8,7 @@ import { getInscriptionDict, type InscriptionDict } from "@/lib/inscription-i18n
 import { screen } from "@/lib/screening";
 import { SignaturePad } from "@/components/SignaturePad";
 import { useFormDraft } from "@/lib/use-form-draft";
+import { PrestationsSection } from "@/components/PrestationsSection";
 import { parseAmount } from "@/lib/screening";
 
 const inputCls =
@@ -515,6 +516,8 @@ export function DossierForm({
           </div>
         )}
       </div>
+
+      {ins && <PrestationsSection locale={locale} hasSecond={second} />}
 
       {ins ? (
         <>

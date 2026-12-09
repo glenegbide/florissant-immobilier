@@ -37,3 +37,32 @@ export function screen(i: ScreeningInput): ScreeningResult {
 
   return { ok: reasons.length === 0, ratio, reasons };
 }
+
+/** Reads an amount the way people actually type it, from Switzerland, France
+ *  or elsewhere: "5'000.-", "5’000", "5 000 €", "CHF 2500", "3.500" (French
+ *  thousands), "2,500", "2500.50". Returns a whole number, or undefined. */
+export function parseAmount(raw: unknown): number | undefined {
+  let s = String(raw ?? "").trim();
+  if (!s) return undefined;
+  s = s.replace(/\.-$|\.–$|,-$/, ""); // "5'000.-"
+  s = s.replace(/[^\d.,]/g, ""); // drop CHF, €, spaces, apostrophes, letters
+  if (!s) return undefined;
+  const lastDot = s.lastIndexOf(".");
+  const lastComma = s.lastIndexOf(",");
+  if (lastDot >= 0 && lastComma >= 0) {
+    // both: the last one is the decimal separator
+    const dec = lastDot > lastComma ? "." : ",";
+    const thou = dec === "." ? "," : ".";
+    s = s.split(thou).join("").replace(dec, ".");
+  } else {
+    const sep = lastDot >= 0 ? "." : lastComma >= 0 ? "," : "";
+    if (sep) {
+      const parts = s.split(sep);
+      // "3.500" / "12,000" / "1.250.000": groups of 3 → thousands separators
+      const thousands = parts.length > 2 || (parts.length === 2 && parts[1].length === 3);
+      s = thousands ? parts.join("") : parts[0] + "." + parts.slice(1).join("");
+    }
+  }
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined;
+}

@@ -1,12 +1,14 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import { submitDossier, type DossierState } from "@/app/[locale]/dossier/actions";
+import type { DossierState } from "@/app/[locale]/dossier/actions";
 import { getDossierDict, type DossierDict } from "@/lib/dossier-i18n";
 import { dossierPayment, site } from "@/lib/site";
 import { getInscriptionDict, type InscriptionDict } from "@/lib/inscription-i18n";
 import { screen } from "@/lib/screening";
 import { SignaturePad } from "@/components/SignaturePad";
+import { useFormDraft } from "@/lib/use-form-draft";
+import { parseAmount } from "@/lib/screening";
 
 const inputCls =
   "w-full border border-line bg-white px-3.5 py-3 text-[0.95rem] text-ink outline-none transition-colors focus:border-bordeaux";
@@ -291,9 +293,11 @@ async function shrinkUploads(fd: FormData): Promise<FormData> {
 
 // Wraps the server action: a lost connection or server hiccup becomes a
 // friendly "try again" message instead of the "This page couldn't load" crash.
-async function sendDossier(prev: DossierState, fd: FormData): Promise<DossierState> {
+async function sendDossier(_prev: DossierState, fd: FormData): Promise<DossierState> {
   try {
-    return await submitDossier(prev, await shrinkUploads(fd));
+    const res = await fetch("/api/forms/dossier", { method: "POST", body: await shrinkUploads(fd) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as DossierState;
   } catch (e) {
     console.error("[dossier] submit failed", e);
     return { ok: false, error: "network" };
@@ -317,6 +321,9 @@ export function DossierForm({
     ok: false,
   });
   const [second, setSecond] = useState(false);
+  // Autosave on the client's device: nothing lost if the tab reloads or they take their time.
+  const formRef = useRef<HTMLFormElement>(null);
+  useFormDraft(formRef, state.ok);
 
   if (state.ok) return <Done state={state} d={d} ins={ins} />;
 
@@ -325,8 +332,8 @@ export function DossierForm({
     if (!ins) return;
     const f = new FormData(e.currentTarget);
     const n = (k: string) => {
-      const v = Number(String(f.get(k) || "").replace(/['’\s]/g, "").replace(",", "."));
-      return Number.isFinite(v) && v > 0 ? v : undefined;
+      const v = parseAmount(f.get(k));
+      return v && v > 0 ? v : undefined;
     };
     const maxRent = n("maxRent");
     const income = n("income");
@@ -400,7 +407,7 @@ export function DossierForm({
     "flex cursor-pointer gap-4 border border-line bg-white p-5 transition-colors has-[:checked]:border-bordeaux has-[:checked]:bg-stone";
 
   return (
-    <form onSubmit={onSubmit} onInput={onFormInput} onChange={onFormInput} className="space-y-10">
+    <form ref={formRef} onSubmit={onSubmit} onInput={onFormInput} onChange={onFormInput} className="space-y-10">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="mode" value={mode} />
       {/* honeypot */}

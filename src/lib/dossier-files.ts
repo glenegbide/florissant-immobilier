@@ -8,9 +8,8 @@ function root(): string {
   return path.join(/*turbopackIgnore: true*/ process.cwd(), "private", "dossiers");
 }
 
-export const MAX_FILE_BYTES = 15 * 1024 * 1024; // per file
-export const MAX_FILES_PER_FIELD = 6;
-const ALLOWED = new Set(["application/pdf", "image/jpeg", "image/png", "image/heic", "image/heif", "image/webp"]);
+export const MAX_FILE_BYTES = 40 * 1024 * 1024; // per file
+export const MAX_FILES_PER_FIELD = 15;
 
 export type StoredFile = { field: string; name: string; type: string; bytes: Uint8Array };
 
@@ -21,14 +20,18 @@ function safeName(name: string): string {
   return base.slice(-80) || "document";
 }
 
-/** Reads the uploaded files of one form field. Ignores empty or invalid entries. */
+/** Reads the uploaded files of one form field. Keeps every real file, whatever
+ *  its type (some phones send photos with no type): only empty entries and
+ *  absurdly large files (> 40 MB) are left out. */
 export async function readUploads(formData: FormData, field: string): Promise<StoredFile[]> {
   const out: StoredFile[] = [];
   for (const v of formData.getAll(field).slice(0, MAX_FILES_PER_FIELD)) {
     if (typeof v === "string" || v.size === 0) continue;
-    if (v.size > MAX_FILE_BYTES) continue;
+    if (v.size > MAX_FILE_BYTES) {
+      console.error("[dossier] file over 40 MB left out", field, v.name, v.size);
+      continue;
+    }
     const type = v.type || "application/octet-stream";
-    if (!ALLOWED.has(type)) continue;
     out.push({ field, name: safeName(v.name), type, bytes: new Uint8Array(await v.arrayBuffer()) });
   }
   return out;

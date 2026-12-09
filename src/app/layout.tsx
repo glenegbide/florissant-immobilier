@@ -61,6 +61,13 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
+// Many clients read the site through Chrome / Google Translate. Translation
+// swaps the page's text nodes, and React then crashes ("This page couldn't
+// load") when it updates them, for example when the form shows an error or
+// "Envoi…". This guard makes those two DOM calls tolerant, the standard fix
+// (facebook/react#11538). It changes nothing when no translator is active.
+const translateGuard = `(function(){if(typeof Node!=="function"||!Node.prototype)return;var r=Node.prototype.removeChild;Node.prototype.removeChild=function(c){if(c.parentNode!==this){return c}return r.apply(this,arguments)};var i=Node.prototype.insertBefore;Node.prototype.insertBefore=function(n,ref){if(ref&&ref.parentNode!==this){return i.call(this,n,null)}return i.apply(this,arguments)}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -72,6 +79,9 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       className={`${playfair.variable} ${geist.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: translateGuard }} />
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

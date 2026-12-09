@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { headers } from "next/headers";
 import { createCrmRecord, uploadCrmAttachment, type AirtableFields } from "@/lib/airtable";
 import { dossierPayment, siteUrl } from "@/lib/site";
-import { screen, type ScreeningResult } from "@/lib/screening";
+import { parseAmount, screen, type ScreeningResult } from "@/lib/screening";
 import { readUploads, saveDossierFiles, type StoredFile } from "@/lib/dossier-files";
 import { buildSignedPdf } from "@/lib/dossier-pdf";
 import { createPaymentLink } from "@/lib/payrexx";
@@ -27,9 +27,9 @@ function isEmail(v: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 }
 
-// Max 5 submissions per IP per 10 minutes (in memory, like the contact form).
+// Max 30 submissions per IP per 10 minutes (in memory, like the contact form).
 const WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 5;
+const MAX_PER_WINDOW = 30; // generous: retries and families on one Wi-Fi
 const hits = new Map<string, number[]>();
 
 function rateLimited(ip: string): boolean {
@@ -76,18 +76,14 @@ const DOC_FIELDS = [
 
 const isPng = (v: string) => v.startsWith("data:image/png;base64,") && v.length > 200 && v.length < 1_500_000;
 
-export async function submitDossier(
+async function submitDossierInner(
   _prev: DossierState,
   formData: FormData
 ): Promise<DossierState> {
   const str = (k: string, max = 300) =>
     String(formData.get(k) || "").trim().slice(0, max);
-  const num = (k: string): number | undefined => {
-    const raw = str(k).replace(/['’\s]/g, "").replace(",", ".");
-    if (!raw) return undefined;
-    const n = Number(raw);
-    return Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined;
-  };
+  // "5'000.-", "3.500", "5 000 €", "CHF 2500"… all read correctly.
+  const num = (k: string): number | undefined => parseAmount(str(k));
   const date = (k: string): string | undefined => {
     const v = str(k);
     return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined;
@@ -317,11 +313,11 @@ export async function submitDossier(
           name: `Inscription-${reference}.pdf`,
           type: "application/pdf",
           bytes: pdfBytes,
-        });
+        }, undefined, `Copie sur le site : /admin/dossiers/${reference}`);
       }
       for (const f of docs) {
         const target = DOC_FIELDS.find((d) => d.input === f.field)?.airtable;
-        if (target) await uploadCrmAttachment(recordId, target, f);
+        if (target) await uploadCrmAttachment(recordId, target, f, undefined, `Copie sur le site : /admin/dossiers/${reference}`);
       }
     });
   }
@@ -379,4 +375,136 @@ export async function submitDossier(
   }
 
   return { ok: true, reference, formula, firstName, payLink };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Nothing is ever lost: whatever goes wrong (missing answer, missing signature
+// or document, too many tries, server error), everything the client sent is
+// saved in Airtable as an "Incomplet" record, plus a copy in the admin inbox.
+// The client still sees the error so they can fix it and send again.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const FAIL_REASON: Record<string, string> = {
+  consent: "conditions / mandat non cochés",
+  formula: "formule non choisie",
+  generic: "nom, e-mail ou téléphone manquant ou invalide, ou erreur du serveur",
+  missing: "réponses obligatoires manquantes (loyer max, revenu, poursuites ou aide sociale)",
+  signature: "signature manquante",
+  documents: "documents obligatoires manquants",
+  rate: "trop d'envois en peu de temps",
+  network: "erreur pendant l'envoi",
+  crash: "erreur du serveur pendant le traitement",
+};
+
+async function saveIncompleteDossier(formData: FormData, reason: string): Promise<void> {
+  const str = (k: string, max = 2000) => String(formData.get(k) || "").trim().slice(0, max);
+  const firstName = str("firstName", 80);
+  const lastName = str("lastName", 80);
+  const email = str("email", 160);
+  const phone = str("phone", 40);
+  const reference = makeReference();
+  const mode = str("mode") || "dossier";
+  const offeredFlag = mode === "offer" || str("offered") === "1";
+
+  const answers: string[] = [];
+  const fileLines: string[] = [];
+  for (const [k, v] of formData.entries()) {
+    if (typeof v === "string") {
+      if (!v.trim() || k.startsWith("signature") || k.startsWith("$ACTION") || k === "fl_trap_x9") continue;
+      answers.push(`${k} : ${v.trim().slice(0, 500)}`);
+    } else if (v.size > 0) {
+      fileLines.push(`${k} : ${v.name} (${Math.round(v.size / 1024)} Ko)`);
+    }
+  }
+  const signed = isPng(str("signature1", 1_500_000)) ? "oui" : "non";
+
+  const notes = [
+    `⚠ ENVOI NON ABOUTI — ${FAIL_REASON[reason] ?? reason}.`,
+    "Le client a vu un message d'erreur : il a peut-être renvoyé le formulaire ensuite (vérifier les doublons).",
+    `Signature dessinée : ${signed}`,
+    "",
+    "Réponses envoyées :",
+    ...answers,
+    "",
+    `Documents envoyés (${fileLines.length}) :`,
+    ...(fileLines.length ? fileLines : ["aucun"]),
+  ].join("\n");
+
+  const fields: AirtableFields = {
+    Client: `${lastName} ${firstName}`.trim() || phone || email || "Client inconnu",
+    Statut: "Incomplet",
+    "Date de soumission": new Date().toISOString(),
+    Langue: str("locale") === "en" ? "EN" : "FR",
+    "Référence": reference,
+    Source: `⚠ Envoi non abouti (${offeredFlag ? "inscription offerte" : mode === "inscription" ? "inscription" : "dossier"})`,
+    Notes: notes,
+  };
+  if (firstName) fields["Prénom"] = firstName;
+  if (lastName) fields.Nom = lastName;
+  if (phone) fields["Téléphone"] = phone;
+  if (isEmail(email)) fields["E-mail"] = email;
+
+  // Keep the documents on the server too.
+  let docs: StoredFile[] = [];
+  try {
+    for (const d of DOC_FIELDS) docs = docs.concat(await readUploads(formData, d.input));
+    await saveDossierFiles(reference, docs);
+  } catch (e) {
+    console.error("[dossier] incomplete: file save failed", e);
+  }
+
+  const recordId = await createCrmRecord(fields);
+  if (recordId) {
+    const where = `Copie sur le site : /admin/dossiers/${reference}`;
+    after(async () => {
+      const sig = str("signature1", 1_500_000);
+      if (isPng(sig)) {
+        await uploadCrmAttachment(recordId, "Mandat et fiche signés (PDF)", {
+          name: `signature-${reference}.png`,
+          type: "image/png",
+          bytes: Uint8Array.from(Buffer.from(sig.split(",")[1] ?? "", "base64")),
+        }, undefined, where);
+      }
+      for (const f of docs) {
+        const target = DOC_FIELDS.find((d) => d.input === f.field)?.airtable;
+        if (target) await uploadCrmAttachment(recordId, target, f, undefined, where);
+      }
+    });
+  }
+
+  try {
+    await prisma.message.create({
+      data: {
+        type: "inscription",
+        name: `${firstName} ${lastName}`.trim() || "Client inconnu",
+        email: email || "inconnu@florissantimmobilier.ch",
+        phone: phone || null,
+        reference,
+        subject: `⚠ Envoi non abouti ${reference} — ${FAIL_REASON[reason] ?? reason}${recordId ? "" : " — ⚠ non transmis à Airtable"}`,
+        body: notes + (docs.length ? `\n\nDocuments : /admin/dossiers/${reference}` : ""),
+        preferredContact: "whatsapp",
+        locale: str("locale") === "en" ? "en" : "fr",
+      },
+    });
+    revalidatePath("/admin/messages");
+    revalidatePath("/admin", "layout");
+  } catch (e) {
+    console.error("[dossier] incomplete: backup save failed", e);
+  }
+}
+
+export async function submitDossier(prev: DossierState, formData: FormData): Promise<DossierState> {
+  let result: DossierState;
+  try {
+    result = await submitDossierInner(prev, formData);
+  } catch (e) {
+    console.error("[dossier] submit crashed", e);
+    result = { ok: false, error: "generic" };
+    await saveIncompleteDossier(formData, "crash").catch((err) => console.error(err));
+    return result;
+  }
+  if (!result.ok) {
+    await saveIncompleteDossier(formData, result.error ?? "generic").catch((err) => console.error(err));
+  }
+  return result;
 }

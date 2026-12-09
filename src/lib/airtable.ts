@@ -58,8 +58,15 @@ export async function createCrmRecord(
       console.error("[airtable] create failed", res.status, text);
       if (res.status === 422) {
         // e.g. Unknown field name: "X" / Field "X" cannot accept the provided value
-        const name = /"([^"]+)"/.exec(text)?.[1];
-        if (name && name !== "Notes" && name in current) {
+        let message = text;
+        try {
+          message = (JSON.parse(text) as { error?: { message?: string } }).error?.message ?? text;
+        } catch {}
+        // Field names appear in quotes in Airtable's message.
+        const name = Array.from(message.matchAll(/"+([^"]+)"+/g))
+          .map((m) => m[1])
+          .find((n) => n in current && n !== "Notes");
+        if (name) {
           moved.push(`${name} : ${String(current[name])}`);
           delete current[name];
           continue;

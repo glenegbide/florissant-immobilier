@@ -46,7 +46,7 @@ export async function sendMessage(
   const body = String(formData.get("body") || "").trim();
 
   // Honeypot: bots fill this hidden field; humans never see it.
-  if (String(formData.get("company") || "").trim() !== "") {
+  if (String(formData.get("fl_trap_x9") || "").trim() !== "") {
     return { ok: true };
   }
 

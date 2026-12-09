@@ -93,8 +93,10 @@ export async function submitDossier(
     return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined;
   };
 
-  // Honeypot: bots fill this hidden field; humans never see it.
-  if (str("company") !== "") return { ok: true, reference: "FL-00000", formula: "B" };
+  // No honeypot drop here: phones auto-filled the old hidden "company" field
+  // with the client's employer, and real signed registrations were thrown
+  // away. This form needs a drawn signature and documents, so bots are not
+  // a real risk; every submission is kept.
 
   // "offer" = no-fee registration page: same checks as the inscription, no CHF 360.
   const offer = str("mode") === "offer";

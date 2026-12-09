@@ -406,7 +406,7 @@ export function DossierForm({
       {/* honeypot */}
       <input
         type="text"
-        name="company"
+        name="fl_trap_x9"
         tabIndex={-1}
         autoComplete="off"
         className="absolute left-[-9999px] h-0 w-0"

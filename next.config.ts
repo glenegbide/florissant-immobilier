@@ -14,6 +14,7 @@ const enSlugs: Array<[en: string, fr: string]> = [
   ["registration", "inscription"],
   ["registration-offer", "inscription-offerte"],
   ["visit-confirmation", "confirmation-visite"],
+  ["business-introducer", "apporteur-affaires"],
 ];
 
 const nextConfig: NextConfig = {

@@ -11,7 +11,7 @@ const inputCls =
   "w-full border border-line bg-white px-3.5 py-3 text-[0.95rem] text-ink outline-none transition-colors focus:border-bordeaux";
 const labelCls = "block text-[0.7rem] uppercase tracking-[0.18em] text-mutedbrand mb-2";
 
-function Field({
+export function Field({
   label,
   name,
   type = "text",
@@ -45,7 +45,7 @@ function Field({
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="border-t border-line pt-8">
       <h2 className="mb-6 font-display text-2xl text-bordeaux">{title}</h2>

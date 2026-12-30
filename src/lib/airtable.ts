@@ -3,7 +3,7 @@
 const BASE_ID = process.env.AIRTABLE_BASE_ID || "appYhduckxKToARmG";
 const TABLE = process.env.AIRTABLE_TABLE || "Clients";
 
-export type AirtableFields = Record<string, string | number | boolean>;
+export type AirtableFields = Record<string, string | number | boolean | string[]>;
 
 export function airtableConfigured(): boolean {
   return Boolean(process.env.AIRTABLE_TOKEN);

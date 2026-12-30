@@ -10,6 +10,7 @@ export const pageSlugs = {
   inscription: { fr: "inscription", en: "registration" },
   inscriptionOffer: { fr: "inscription-offerte", en: "registration-offer" },
   visitConfirm: { fr: "confirmation-visite", en: "visit-confirmation" },
+  introducer: { fr: "apporteur-affaires", en: "business-introducer" },
   properties: { fr: "biens", en: "properties" },
   about: { fr: "a-propos", en: "about" },
   contact: { fr: "contact", en: "contact" },
